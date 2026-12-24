@@ -1,0 +1,180 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  RESIDENT
+  SECURITY
+}
+
+enum PassType {
+  DELIVERY
+  GUEST
+  COURIER
+}
+
+enum AccessMode {
+  WALK
+  CAR
+}
+
+enum PassStatus {
+  ACTIVE
+  USED
+  CANCELLED
+  REJECTED
+  EXPIRED
+}
+
+enum NotificationKind {
+  PASS_CREATED
+  PASS_UPDATED
+  PASS_CANCELLED
+}
+
+enum DeliveryStatus {
+  PENDING
+  SENT
+  FAILED
+  GONE
+}
+
+model ResidentialComplex {
+  id        String   @id @default(cuid())
+  name      String
+  address   String
+  timezone  String   @default("Europe/Moscow")
+  createdAt DateTime @default(now())
+  users     User[]
+  passes    Pass[]
+  auditLogs AuditLog[]
+  events    NotificationEvent[]
+}
+
+model User {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  passwordHash  String
+  name          String
+  phone         String?
+  role          Role
+  apartment     String?
+  complexId     String
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  complex       ResidentialComplex @relation(fields: [complexId], references: [id])
+  sessions      Session[]
+  residentPasses Pass[]  @relation("ResidentPasses")
+  decidedPasses Pass[]   @relation("DecidedBy")
+  subscriptions PushSubscription[]
+  auditLogs     AuditLog[]
+
+  @@index([complexId, role])
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Pass {
+  id           String     @id @default(cuid())
+  number       String     @unique
+  complexId    String
+  residentId   String
+  type         PassType
+  accessMode   AccessMode
+  visitDate    String
+  windowStart  DateTime
+  windowEnd    DateTime
+  guestName    String
+  vehiclePlate String?
+  orderUrl     String?
+  comment      String?
+  status       PassStatus @default(ACTIVE)
+  decidedAt    DateTime?
+  decidedById  String?
+  decisionNote String?
+  piiPurgeAt   DateTime
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  complex      ResidentialComplex @relation(fields: [complexId], references: [id])
+  resident     User       @relation("ResidentPasses", fields: [residentId], references: [id])
+  decidedBy    User?      @relation("DecidedBy", fields: [decidedById], references: [id])
+  events       NotificationEvent[]
+
+  @@index([complexId, status, windowStart])
+  @@index([residentId, createdAt])
+  @@index([piiPurgeAt])
+}
+
+model PushSubscription {
+  id         String   @id @default(cuid())
+  userId     String
+  endpoint   String   @unique
+  p256dh     String
+  auth       String
+  userAgent  String?
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deliveries NotificationDelivery[]
+
+  @@index([userId])
+}
+
+model NotificationEvent {
+  id         String           @id @default(cuid())
+  complexId  String
+  passId     String
+  kind       NotificationKind
+  title      String
+  body       String
+  createdAt  DateTime         @default(now())
+  complex    ResidentialComplex @relation(fields: [complexId], references: [id])
+  pass       Pass             @relation(fields: [passId], references: [id], onDelete: Cascade)
+  deliveries NotificationDelivery[]
+
+  @@index([complexId, createdAt])
+}
+
+model NotificationDelivery {
+  id             String         @id @default(cuid())
+  eventId        String
+  subscriptionId String
+  status         DeliveryStatus @default(PENDING)
+  attempts       Int            @default(0)
+  lastError      String?
+  nextRetryAt    DateTime?
+  sentAt         DateTime?
+  event          NotificationEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  subscription   PushSubscription  @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, subscriptionId])
+  @@index([status, nextRetryAt])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  complexId String
+  actorId   String?
+  action    String
+  entity    String
+  entityId  String
+  createdAt DateTime @default(now())
+  complex   ResidentialComplex @relation(fields: [complexId], references: [id])
+  actor     User?    @relation(fields: [actorId], references: [id])
+
+  @@index([complexId, createdAt])
+}
