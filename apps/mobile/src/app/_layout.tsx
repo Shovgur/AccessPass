@@ -5,6 +5,7 @@ import { Pressable, Text, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { colors } from "@/lib/theme";
+import { isDemoMode } from "@/lib/demo-mode";
 import { applyAppUpdate, listenForAppUpdates, listenForPushNavigation, registerServiceWorker } from "@/platform/push";
 
 function AppShell() {
@@ -31,6 +32,13 @@ function AppShell() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <StatusBar style="dark" />
+      {isDemoMode ? (
+        <View style={{ backgroundColor: colors.primarySoft, paddingVertical: 8, paddingHorizontal: 12 }}>
+          <Text style={{ color: colors.primary, textAlign: "center", fontWeight: "700" }}>
+            Демо-показ без сервера. Данные не общие для разных телефонов.
+          </Text>
+        </View>
+      ) : null}
       {updateReady ? (
         <Pressable onPress={applyAppUpdate} style={{ backgroundColor: colors.primary, padding: 12 }}>
           <Text style={{ color: "#fff", textAlign: "center", fontWeight: "700" }}>

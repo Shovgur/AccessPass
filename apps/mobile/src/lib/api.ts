@@ -1,5 +1,7 @@
 import type { PassDto, PublicUser } from "@accesspass/shared";
 import { getItem } from "@/platform/session-store";
+import { demoApi } from "./demo-api";
+import { isDemoMode } from "./demo-mode";
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://127.0.0.1:4310";
 
@@ -25,7 +27,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   return data as T;
 }
 
-export const api = {
+const remoteApi = {
   login: (email: string, password: string) =>
     request<{ token: string; user: PublicUser }>("/api/auth/login", {
       method: "POST",
@@ -68,3 +70,23 @@ export const api = {
       body: JSON.stringify({ endpoint }),
     }),
 };
+
+export const api = isDemoMode
+  ? {
+      login: demoApi.login,
+      logout: async (_endpoint?: string | null) => demoApi.logout(),
+      me: demoApi.me,
+      residentPasses: demoApi.residentPasses,
+      residentPass: demoApi.residentPass,
+      createPass: demoApi.createPass,
+      updatePass: demoApi.updatePass,
+      cancelPass: demoApi.cancelPass,
+      securityPasses: demoApi.securityPasses,
+      securityPass: demoApi.securityPass,
+      admit: (id: string) => demoApi.decide(id, "USED"),
+      reject: (id: string) => demoApi.decide(id, "REJECTED"),
+      vapidKey: async () => ({ publicKey: null, configured: false }),
+      subscribe: async () => ({ ok: true }),
+      unsubscribe: async () => ({ ok: true }),
+    }
+  : remoteApi;

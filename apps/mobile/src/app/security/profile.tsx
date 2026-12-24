@@ -4,6 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Card, Subtitle, Title } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { colors } from "@/lib/theme";
+import { isDemoMode } from "@/lib/demo-mode";
 import { enablePush, getPushPermission, type PushPermission } from "@/platform/push";
 
 export default function SecurityProfile() {
@@ -33,6 +34,10 @@ export default function SecurityProfile() {
         <Button
           label="Включить уведомления"
           onPress={async () => {
+            if (isDemoMode) {
+              setMessage("В демо-режиме настоящие push недоступны. Они заработают после запуска API по HTTPS.");
+              return;
+            }
             const result = await enablePush();
             setPermission(await getPushPermission());
             setMessage(result.ok ? "Уведомления включены на этом устройстве." : result.reason ?? "Не удалось включить");

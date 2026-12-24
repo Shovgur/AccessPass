@@ -1,0 +1,7 @@
+{
+  "buildCommand": "npm run build --workspace=packages/shared && npm run build:web --workspace=apps/mobile",
+  "outputDirectory": "apps/mobile/dist",
+  "rewrites": [
+    { "source": "/((?!_expo/|assets/|manifest.json|sw.js|logo192.png|logo512.png|logo512-maskable.png|apple-touch-icon.png|favicon.ico).*)", "destination": "/index.html" }
+  ]
+}

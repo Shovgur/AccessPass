@@ -4,6 +4,7 @@ import { Redirect, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Field, Subtitle, Title } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
+import { isDemoMode } from "@/lib/demo-mode";
 import { colors } from "@/lib/theme";
 
 export default function LoginScreen() {
@@ -23,6 +24,11 @@ export default function LoginScreen() {
           <Text style={styles.kicker}>Жилой комплекс</Text>
           <Title>AccessPass</Title>
           <Subtitle>Электронный пропуск для курьера, доставки или гостя. Охрана видит заявку заранее.</Subtitle>
+          {isDemoMode ? (
+            <Text style={styles.demo}>
+              Демо-режим для показа: данные хранятся только в этом браузере. Настоящие push появятся после запуска сервера.
+            </Text>
+          ) : null}
         </View>
         <Field
           label="Email"
@@ -49,8 +55,34 @@ export default function LoginScreen() {
             }
           }}
         />
+        {isDemoMode ? (
+          <View style={styles.demoActions}>
+            <Button
+              label="Войти как житель"
+              tone="secondary"
+              onPress={async () => {
+                setEmail("resident@severny.demo");
+                setPassword("DemoPass123!");
+                const next = await login("resident@severny.demo", "DemoPass123!");
+                router.replace(next.role === "SECURITY" ? "/security" : "/resident");
+              }}
+            />
+            <Button
+              label="Войти как охрана"
+              tone="secondary"
+              onPress={async () => {
+                setEmail("security@severny.demo");
+                setPassword("DemoPass123!");
+                const next = await login("security@severny.demo", "DemoPass123!");
+                router.replace(next.role === "SECURITY" ? "/security" : "/resident");
+              }}
+            />
+          </View>
+        ) : null}
         <Text style={styles.hint}>
-          Учётную запись выдаёт управляющая компания. Житель не может сам получить доступ охраны.
+          {isDemoMode
+            ? "Житель: resident@severny.demo · Охрана: security@severny.demo · пароль DemoPass123!"
+            : "Учётную запись выдаёт управляющая компания. Житель не может сам получить доступ охраны."}
         </Text>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -64,4 +96,6 @@ const styles = StyleSheet.create({
   kicker: { color: colors.primary, fontWeight: "700", letterSpacing: 0.4 },
   error: { color: colors.danger },
   hint: { color: colors.muted, fontSize: 14, lineHeight: 20 },
+  demo: { color: colors.primary, fontSize: 14, lineHeight: 20 },
+  demoActions: { gap: 8 },
 });

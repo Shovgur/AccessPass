@@ -12,6 +12,7 @@
     "dev:api": "npm run build --workspace=packages/shared && npm run dev --workspace=apps/api",
     "dev:web": "npm run build --workspace=packages/shared && npm run web --workspace=apps/mobile",
     "build": "npm run build --workspace=packages/shared && npm run build --workspace=apps/api && npm run build:web --workspace=apps/mobile",
+    "build:pwa": "npm run build --workspace=packages/shared && npm run build:web --workspace=apps/mobile",
     "db:migrate": "npm run db:migrate --workspace=apps/api",
     "db:seed": "npm run db:seed --workspace=apps/api",
     "issue-account": "npm run issue-account --workspace=apps/api --",
